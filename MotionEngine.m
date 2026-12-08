@@ -6,8 +6,10 @@
 //
 
 #import "MotionEngine.h"
+#import <UIKit/UIKit.h>          // UIDevice / identifierForVendor 在 UIKit 里
 #import <mach/mach_time.h>
 #import <math.h>
+#import <stdlib.h>              // strtoull
 
 static double MS_NowSec(void) {
     static mach_timebase_info_data_t tb = {0, 0};
