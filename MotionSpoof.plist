@@ -1,5 +1,5 @@
 {
   Filter = {
-    Bundles = ( "com.atebits.Tweetie2" );
+    Bundles = ( "net.vieyrasoftware.physicstoolboxsensorsuite" );
   };
 }
