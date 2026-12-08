@@ -1,0 +1,67 @@
+name: Build MotionSpoof deb (rootless, iOS 16.7.x / iPhone 8)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+
+    env:
+      THEOS: ${{ github.workspace }}/theos
+
+    steps:
+      - name: Checkout tweak
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Checkout Theos
+        uses: actions/checkout@v4
+        with:
+          repository: theos/theos
+          path: theos
+          submodules: recursive
+
+      - name: Install build deps
+        run: |
+          brew install ldid xz
+          echo "$(brew --prefix ldid)/bin" >> "$GITHUB_PATH"
+
+      - name: Toolchain info
+        run: |
+          xcodebuild -version
+          clang --version
+          "$(brew --prefix ldid)/bin/ldid" -v || true
+
+      - name: Build package
+        run: |
+          make clean || true
+          make package FINALPACKAGE=1 DEBUG=0 -j"$(sysctl -n hw.ncpu)"
+
+      - name: Inspect deb
+        run: |
+          ls -la packages/
+          DEB="$(ls packages/*.deb | head -n1)"
+          echo "== DEB: $DEB"
+          ar t "$DEB"
+          rm -rf /tmp/debx && mkdir -p /tmp/debx && cd /tmp/debx
+          ar x "$OLDPWD/$DEB"
+          echo "== control";  tar -xOf control.tar.* ./control 2>/dev/null || tar -xOf control.tar.* control
+          echo "== layout";   tar -tf data.tar.* | head -60
+
+      - name: Upload deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: motionspoof-rootless-deb
+          path: packages/*.deb
+          if-no-files-found: error
+
+      - name: Attach to release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: packages/*.deb
